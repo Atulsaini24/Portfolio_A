@@ -119,6 +119,8 @@ export function useBookCurl({ book, canvas, pages, dir, ready, leaves, enabled }
         return { mesh, geometry, material, front: null as import("three").Texture | null, back: null as import("three").Texture | null };
       });
 
+      // Small books (phones) can afford sharper pictures; big ones would only cost memory.
+      const maxRatio = () => (bookEl.offsetWidth < 900 ? 2.5 : 1.75);
       let W = 1, H = 1;
       const layout = () => {
         const bw = bookEl.offsetWidth, bh = bookEl.offsetHeight;
@@ -128,7 +130,7 @@ export function useBookCurl({ book, canvas, pages, dir, ready, leaves, enabled }
         const cw = Math.ceil(bw + W * 0.4), ch = Math.ceil(bh * 1.55);
         canvasEl.style.width = `${cw}px`;
         canvasEl.style.height = `${ch}px`;
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxRatio()));
         renderer.setSize(cw, ch, false);
         camera.aspect = cw / ch;
         camera.fov = (2 * Math.atan(ch / 2 / PERSPECTIVE) * 180) / Math.PI;
@@ -184,7 +186,7 @@ export function useBookCurl({ book, canvas, pages, dir, ready, leaves, enabled }
       const faceOf = (i: number, side: "front" | "back") =>
         bookEl.querySelectorAll<HTMLElement>(".leaf")[i]?.querySelector<HTMLElement>(`.face-${side} > .pg`) ?? null;
       const stale = new Set<number>(Array.from({ length: leaves }, (_, i) => i));
-      let busy = false, idleId = 0;
+      let busy = false, idleId = 0, retry = 0;
       const idle = (cb: () => void) =>
         window.requestIdleCallback ? window.requestIdleCallback(cb, { timeout: 2000 }) : window.setTimeout(cb, 200);
       const cancelIdle = (id: number) => (window.cancelIdleCallback ? window.cancelIdleCallback(id) : window.clearTimeout(id));
@@ -202,13 +204,16 @@ export function useBookCurl({ book, canvas, pages, dir, ready, leaves, enabled }
         if (disposed || busy || !stale.size) return;
         idleId = idle(async () => {
           if (disposed || !stale.size) return;
+          // Never photograph mid-turn: wait for the pages to come to rest.
+          const p = pages.get();
+          if (Math.abs(p - Math.round(p)) > 0.001) { retry = window.setTimeout(next, 250); return; }
           // Start with the leaves nearest the open spread.
           const here = Math.round(pages.get());
           const i = [...stale].sort((a, b) => Math.abs(a - here + 0.5) - Math.abs(b - here + 0.5))[0];
           stale.delete(i);
           busy = true;
           try {
-            const pr = Math.min(window.devicePixelRatio || 1, 1.75);
+            const pr = Math.min(window.devicePixelRatio || 1, maxRatio());
             const f = faceOf(i, "front"), b = faceOf(i, "back");
             if (f && b) {
               const [fc, bc] = [await snapshot(f, pr), await snapshot(b, pr)];
@@ -265,6 +270,7 @@ export function useBookCurl({ book, canvas, pages, dir, ready, leaves, enabled }
 
       teardown.push(() => {
         cancelIdle(idleId);
+        window.clearTimeout(retry);
         for (const l of leafMeshes) { l.geometry.dispose(); l.material.dispose(); l.front?.dispose(); l.back?.dispose(); }
         blank.dispose();
         renderer.dispose();

@@ -1,10 +1,11 @@
 "use client";
 
 import {
-  motion, useMotionValue, useMotionValueEvent, useScroll, useSpring, useTransform, useVelocity, type MotionValue,
+  animate, motion, useMotionValue, useMotionValueEvent, useScroll, useSpring, useTransform,
+  type AnimationPlaybackControls, type MotionValue,
 } from "motion/react";
 import Image from "next/image";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { projects, site, type Project } from "@/data/site";
 import { useSite } from "@/lib/site-context";
 import { prefersReducedMotion } from "@/lib/motion";
@@ -25,7 +26,12 @@ const SPREADS = LEAVES + 1;
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 const pad = (n: number) => String(n).padStart(2, "0");
 const firstSentence = (s: string) => s.match(/^.*?[.!?](\s|$)/)?.[0].trim() ?? s;
-const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+/** A page turn: lifts gently, travels, and lays down softly. */
+const TURN_EASE = [0.42, 0.06, 0.24, 1] as const;
+/** Two pages side by side needs a wide, tall enough window; otherwise the book shows one page at a time. */
+const TWO_PAGE = "(min-width: 900px) and (min-height: 520px) and (min-aspect-ratio: 5/4)";
+/** Below this height even one page is too small to read, so the Work section shows cards instead. */
+const BOOK_ON = "(min-height: 440px)";
 const spreadLabel = (s: number) => (s === 0 ? "Contents" : s === SPREADS - 1 ? "The end" : projects[s - 1].name);
 
 function Foot({ left, page }: { left: string; page: number }) {
@@ -163,8 +169,8 @@ function BackCover() {
   );
 }
 
-function Leaf({ index, pages, ready, spread, front, back }: {
-  index: number; pages: MotionValue<number>; ready: MotionValue<number>; spread: number;
+const Leaf = memo(function Leaf({ index, pages, ready, frontActive, backActive, front, back }: {
+  index: number; pages: MotionValue<number>; ready: MotionValue<number>; frontActive: boolean; backActive: boolean;
   front: React.ReactNode; back: React.ReactNode;
 }) {
   const t = useTransform(pages, (v) => clamp01(v - index));
@@ -175,95 +181,142 @@ function Leaf({ index, pages, ready, spread, front, back }: {
     if (d > 0.002 && d < 0.998) return 50;
     return d >= 0.998 ? index + 1 : LEAVES - index;
   });
-  // While the WebGL page (see book-curl.ts) is turning this leaf, the flat one steps aside.
-  const visibility = useTransform([t, ready], ([v, m]: number[]) =>
-    ((m >> index) & 1) === 1 && v > 0.001 && v < 0.999 ? "hidden" : "visible");
+  const visibility = useTransform([pages, ready], ([p, m]: number[]) => {
+    const v = clamp01(p - index);
+    // While the WebGL page (see book-curl.ts) is turning this leaf, the flat one steps aside.
+    if (((m >> index) & 1) === 1 && v > 0.001 && v < 0.999) return "hidden";
+    // Only the open spread and whatever a turning page uncovers can be seen; the rest of each stack is buried, and
+    // hiding it saves the GPU from compositing a dozen full-size pages every frame.
+    const s = Math.floor(p + 1e-4);
+    const seen = index === s - 1 || index === s || (index === s + 1 && p - s > 0.001);
+    return seen ? "visible" : "hidden";
+  });
   const frontShade = useTransform(t, (v) => Math.min(1, v * 2.2) * 0.5);
   const backShade = useTransform(t, (v) => Math.min(1, (1 - v) * 2.2) * 0.5);
   return (
     <motion.div className="leaf" style={{ zIndex }}>
       <motion.div className="leaf-flat" style={{ rotateY, transformPerspective: PERSPECTIVE, visibility }}>
-        <motion.div className="face face-front" inert={spread !== index}>
+        <div className="face face-front" inert={!frontActive}>
           {front}
           <motion.i className="shade" style={{ opacity: frontShade }} />
-        </motion.div>
-        <motion.div className="face face-back" inert={spread !== index + 1}>
+        </div>
+        <div className="face face-back" inert={!backActive}>
           {back}
           <motion.i className="shade" style={{ opacity: backShade }} />
-        </motion.div>
+        </div>
       </motion.div>
     </motion.div>
   );
-}
+});
 
+type Mode = "two" | "single" | "off";
+
+/**
+ * Where you are in the book is a "stop". On wide screens a stop is a spread. On phones the book shows one page at a
+ * time, so each spread has two stops (its left page, then its right), and turning a leaf pans the view along with it.
+ * Scrolling picks the stop; the turn itself always plays as one smooth, timed flip, never scrubbed halfway.
+ */
 export function ProjectBook({ onOpen }: { onOpen: (p: Project) => void }) {
   const { scrollToY } = useSite();
   const ref = useRef<HTMLDivElement>(null);
-  const [spread, setSpread] = useState(0);
-  const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end end"] });
-  const raw = useTransform(scrollYProgress, (v) => v * LEAVES);
-  const smooth = useSpring(raw, { stiffness: 120, damping: 26, mass: 0.9, restDelta: 0.0005 });
-  const reduced = prefersReducedMotion();
-
-  const pages = reduced ? raw : smooth;
-
-  // Which way the pages are moving. The free edge leads in that direction, so the paper curls the right way both ways.
-  const dirTarget = useMotionValue(1);
-  const dir = useSpring(dirTarget, { stiffness: 140, damping: 24 });
-  const velocity = useVelocity(pages);
   const bookRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const curlReady = useMotionValue(0);
-  // The book only shows on screens big enough for it (see globals.css); phones never pay for WebGL.
-  const [bookShown, setBookShown] = useState(false);
+  const reduced = prefersReducedMotion();
+
+  const [mode, setMode] = useState<Mode>("two");
   useEffect(() => {
-    const mq = window.matchMedia("(min-width: 761px) and (min-height: 421px)");
-    const update = () => setBookShown(mq.matches);
+    const two = window.matchMedia(TWO_PAGE), on = window.matchMedia(BOOK_ON);
+    const update = () => setMode(!on.matches ? "off" : two.matches ? "two" : "single");
     update();
-    mq.addEventListener("change", update);
-    return () => mq.removeEventListener("change", update);
+    two.addEventListener("change", update); on.addEventListener("change", update);
+    return () => { two.removeEventListener("change", update); on.removeEventListener("change", update); };
   }, []);
-  useBookCurl({ book: bookRef, canvas: canvasRef, pages, dir, ready: curlReady, leaves: LEAVES, enabled: !reduced && bookShown });
-  useMotionValueEvent(velocity, "change", (v) => {
-    if (Math.abs(v) > 0.05) dirTarget.set(Math.sign(v));
+  const single = mode === "single";
+  const stops = single ? SPREADS * 2 : SPREADS;
+  const singleMV = useMotionValue(0);
+  useEffect(() => { singleMV.set(single ? 1 : 0); }, [single, singleMV]);
+
+  // u: the position in the book, in stops. It is animated, never tied directly to the scroll position.
+  const u = useMotionValue(0);
+  const pages = useTransform([u, singleMV], ([v, sg]: number[]) => {
+    if (!sg) return v;
+    const s = Math.floor(v / 2), r = v - 2 * s;
+    return r <= 1 ? s : s + (r - 1);
   });
+  const pan = useTransform([u, singleMV], ([v, sg]: number[]) => {
+    if (!sg) return 0;
+    const s = Math.floor(v / 2), r = v - 2 * s;
+    return r <= 1 ? r : 2 - r;
+  });
+  const pageWidth = useMotionValue(0);
+  const panX = useTransform([pan, pageWidth, singleMV], ([p, w, sg]: number[]) => (sg ? (0.5 - p) * w : 0));
+  useEffect(() => {
+    const el = bookRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => pageWidth.set(el.offsetWidth / 2));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [pageWidth]);
 
-  useMotionValueEvent(pages, "change", (v) => setSpread(Math.round(Math.min(LEAVES, Math.max(0, v)))));
+  const [stop, setStop] = useState(0);
+  const spread = single ? Math.floor(stop / 2) : stop;
 
-  // Where the page has to scroll for a spread to lie open.
+  // Which way the paper is travelling, so it curls the right way.
+  const dirTarget = useMotionValue(1);
+  const dir = useSpring(dirTarget, { stiffness: 140, damping: 24 });
+
+  const target = useRef(0);
+  const anim = useRef<AnimationPlaybackControls | null>(null);
+  const turnTo = useCallback((next: number) => {
+    const to = Math.max(0, Math.min(stops - 1, Math.round(next)));
+    if (to === target.current && anim.current) return;
+    target.current = to;
+    setStop(to);
+    const from = u.get();
+    if (to === from) return;
+    dirTarget.set(Math.sign(to - from));
+    anim.current?.stop();
+    const distance = Math.abs(to - from);
+    if (reduced) { u.set(to); return; }
+    // One turn takes 0.85s; a long jump flips through the pages faster rather than taking forever.
+    anim.current = animate(u, to, { duration: Math.min(1.7, 0.85 + 0.22 * (distance - 1)), ease: TURN_EASE });
+  }, [stops, u, dirTarget, reduced]);
+
+  const curlReady = useMotionValue(0);
+  useBookCurl({ book: bookRef, canvas: canvasRef, pages, dir, ready: curlReady, leaves: LEAVES, enabled: !reduced && mode !== "off" });
+
+  // ---- scroll picks the stop ----
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end end"] });
+  const navigatingUntil = useRef(0);
+  const follow = useCallback((progress: number) => {
+    if (performance.now() < navigatingUntil.current) return;
+    const raw = progress * (stops - 1);
+    // A little hysteresis, so resting near a boundary never flips a page back and forth.
+    if (Math.abs(raw - target.current) > 0.56) turnTo(Math.round(raw));
+  }, [stops, turnTo]);
+  useMotionValueEvent(scrollYProgress, "change", follow);
+  // Land on the right page when the mode changes or the page loads part-way down.
+  useEffect(() => {
+    const at = Math.round(scrollYProgress.get() * (stops - 1));
+    anim.current?.stop(); anim.current = null;
+    target.current = at; setStop(at);
+    u.set(at);
+  }, [stops, scrollYProgress, u]);
+
   const yFor = useCallback((s: number) => {
     const el = ref.current;
     if (!el) return 0;
     const top = el.getBoundingClientRect().top + window.scrollY;
-    return top + (s / LEAVES) * (el.offsetHeight - window.innerHeight);
-  }, []);
-  // While a turn we started is under way, the settle-on-idle logic below keeps its hands off.
-  const navigatingUntil = useRef(0);
+    return top + (s / (stops - 1)) * (el.offsetHeight - window.innerHeight);
+  }, [stops]);
+  /** Buttons, keys and clicks: the page turns at once, and the scroll position quietly follows. */
   const goTo = useCallback((s: number) => {
-    const target = Math.max(0, Math.min(LEAVES, s));
-    const distance = Math.abs(target - raw.get());
-    const duration = Math.min(2.6, 0.85 + distance * 0.32);
-    navigatingUntil.current = performance.now() + duration * 1000 + 120;
-    // Ease in and out, like a hand lifting a page and laying it down.
-    scrollToY(yFor(target), duration, easeInOut);
-  }, [raw, scrollToY, yFor]);
-
-  // When scrolling stops halfway through a turn, let the page fall open.
-  const idle = useRef(0);
-  const settle = useCallback(() => {
-    window.clearTimeout(idle.current);
-    const wait = Math.max(170, navigatingUntil.current - performance.now());
-    idle.current = window.setTimeout(() => {
-      if (performance.now() < navigatingUntil.current) return settle();
-      if (document.documentElement.classList.contains("is-locked")) return;
-      const v = raw.get();
-      if (v <= 0 || v >= LEAVES) return;
-      const f = v - Math.floor(v);
-      if (f > 0.015 && f < 0.985) goTo(Math.round(v));
-    }, wait);
-  }, [goTo, raw]);
-  useMotionValueEvent(raw, "change", settle);
-  useEffect(() => () => window.clearTimeout(idle.current), []);
+    const to = Math.max(0, Math.min(stops - 1, s));
+    navigatingUntil.current = performance.now() + 750;
+    turnTo(to);
+    scrollToY(yFor(to), 0.7);
+  }, [stops, turnTo, scrollToY, yFor]);
+  const goToSpread = useCallback((s: number) => goTo(single ? 2 * s : s), [goTo, single]);
 
   // Arrow keys turn pages while the book fills the screen.
   useEffect(() => {
@@ -275,17 +328,25 @@ export function ProjectBook({ onOpen }: { onOpen: (p: Project) => void }) {
       const r = ref.current?.getBoundingClientRect();
       if (!r || r.top > 1 || r.bottom < window.innerHeight - 1 || getComputedStyle(ref.current!).display === "none") return;
       e.preventDefault();
-      goTo(Math.round(raw.get()) + (e.key === "ArrowRight" ? 1 : -1));
+      goTo(target.current + (e.key === "ArrowRight" ? 1 : -1));
     };
     addEventListener("keydown", onKey);
     return () => removeEventListener("keydown", onKey);
-  }, [goTo, raw]);
+  }, [goTo]);
 
-  // Clicking empty paper turns the page: right half forward, left half back.
+  // Tapping empty paper turns the page: right side forward, left side back.
   const onBookClick = (e: React.MouseEvent<HTMLDivElement>) => {
     if ((e.target as HTMLElement).closest("a,button")) return;
-    const r = e.currentTarget.getBoundingClientRect();
-    goTo(Math.round(raw.get()) + (e.clientX > r.left + r.width / 2 ? 1 : -1));
+    goTo(target.current + (e.clientX > window.innerWidth / 2 ? 1 : -1));
+  };
+  // A sideways swipe on a phone turns the page too.
+  const touch = useRef<{ x: number; y: number } | null>(null);
+  const onTouchStart = (e: React.TouchEvent) => { touch.current = { x: e.touches[0].clientX, y: e.touches[0].clientY }; };
+  const onTouchEnd = (e: React.TouchEvent) => {
+    const start = touch.current; touch.current = null;
+    if (!start) return;
+    const dx = e.changedTouches[0].clientX - start.x, dy = e.changedTouches[0].clientY - start.y;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.4) goTo(target.current + (dx < 0 ? 1 : -1));
   };
 
   // The shadow a turning leaf casts on the page beneath it.
@@ -298,25 +359,36 @@ export function ProjectBook({ onOpen }: { onOpen: (p: Project) => void }) {
   const edgeLeft = useTransform(pages, (v) => (3 + clamp01(v / LEAVES) * 9) / 12);
   const edgeRight = useTransform(pages, (v) => (3 + (1 - clamp01(v / LEAVES)) * 9) / 12);
 
+  // The contents and back cover are only uncovered at either end of the book.
+  const baseLeftVisibility = useTransform(pages, (v) => (v < 1 - 1e-4 ? "visible" : "hidden"));
+  const baseRightVisibility = useTransform(pages, (v) => (v > LEAVES - 1 + 1e-4 ? "visible" : "hidden"));
+
+  // The pages themselves never change, so build them once.
+  const leafPages = useMemo(() => Array.from({ length: LEAVES }, (_, i) => ({
+    front: i === 0 ? <TitlePage /> : <ProjectShots p={projects[i - 1]} n={i} onOpen={() => onOpen(projects[i - 1])} />,
+    back: i < P ? <ProjectText p={projects[i]} n={i + 1} onOpen={() => onOpen(projects[i])} /> : <ClosingPage />,
+  })), [onOpen]);
+  const contents = useMemo(() => <Contents goTo={goToSpread} />, [goToSpread]);
+  const backCover = useMemo(() => <BackCover />, []);
+
+  const label = spreadLabel(spread);
   return (
-    <div className="book-scroll" ref={ref} style={{ "--leaves": LEAVES } as never}>
+    <div className={`book-scroll${single ? " is-single" : ""}`} ref={ref} style={{ "--stops": stops } as never}>
       <div className="book-stage">
-        <div className="book-wrap">
-          <div className="book" ref={bookRef} onClick={onBookClick} role="group" aria-roledescription="book" aria-label="Projects, as a book">
+        <motion.div className="book-wrap" style={{ x: panX }}>
+          <div className="book" ref={bookRef} onClick={onBookClick} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}
+            role="group" aria-roledescription="book" aria-label="Projects, as a book">
             <i className="book-floor" aria-hidden="true" />
             <i className="book-cover" aria-hidden="true" />
             <motion.i className="edge edge-left" style={{ scaleX: edgeLeft }} aria-hidden="true" />
             <motion.i className="edge edge-right" style={{ scaleX: edgeRight }} aria-hidden="true" />
 
-            <div className="base base-left" inert={spread !== 0}><Contents goTo={goTo} /></div>
-            <div className="base base-right" inert={spread !== SPREADS - 1}><BackCover /></div>
+            <motion.div className="base base-left" inert={spread !== 0} style={{ visibility: baseLeftVisibility }}>{contents}</motion.div>
+            <motion.div className="base base-right" inert={spread !== SPREADS - 1} style={{ visibility: baseRightVisibility }}>{backCover}</motion.div>
 
-            {Array.from({ length: LEAVES }, (_, i) => (
-              <Leaf
-                key={i} index={i} pages={pages} ready={curlReady} spread={spread}
-                front={i === 0 ? <TitlePage /> : <ProjectShots p={projects[i - 1]} n={i} onOpen={() => onOpen(projects[i - 1])} />}
-                back={i < P ? <ProjectText p={projects[i]} n={i + 1} onOpen={() => onOpen(projects[i])} /> : <ClosingPage />}
-              />
+            {leafPages.map((lp, i) => (
+              <Leaf key={i} index={i} pages={pages} ready={curlReady}
+                frontActive={spread === i} backActive={spread === i + 1} front={lp.front} back={lp.back} />
             ))}
 
             <canvas className="book-curl" ref={canvasRef} aria-hidden="true" />
@@ -324,18 +396,18 @@ export function ProjectBook({ onOpen }: { onOpen: (p: Project) => void }) {
             <motion.i className="cast cast-left" style={{ opacity: castLeft, scaleX: castLeftScale }} aria-hidden="true" />
             <i className="spine" aria-hidden="true" />
           </div>
-        </div>
+        </motion.div>
 
         <div className="book-ui">
-          <button className="book-nav" onClick={() => goTo(spread - 1)} disabled={spread === 0} aria-label="Previous page">←</button>
+          <button className="book-nav" onClick={() => goTo(stop - 1)} disabled={stop === 0} aria-label="Previous page">←</button>
           <div className="book-dots">
             {Array.from({ length: SPREADS }, (_, s) => (
-              <button key={s} onClick={() => goTo(s)} aria-label={`Go to ${spreadLabel(s)}`} aria-current={spread === s} />
+              <button key={s} onClick={() => goToSpread(s)} aria-label={`Go to ${spreadLabel(s)}`} aria-current={spread === s} />
             ))}
           </div>
-          <button className="book-nav" onClick={() => goTo(spread + 1)} disabled={spread === SPREADS - 1} aria-label="Next page">→</button>
-          <span className="book-label" aria-live="polite">{spreadLabel(spread)}</span>
-          <span className="book-hint">Scroll, click a page, or press ← →</span>
+          <button className="book-nav" onClick={() => goTo(stop + 1)} disabled={stop === stops - 1} aria-label="Next page">→</button>
+          <span className="book-label" aria-live="polite">{label}</span>
+          <span className="book-hint">{single ? "Swipe or tap to turn" : "Scroll, click a page, or press ← →"}</span>
         </div>
       </div>
     </div>
