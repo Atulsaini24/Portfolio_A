@@ -171,7 +171,8 @@ export const projects: Project[] = [
     limits: "Every upload is one speaker (no diarization yet), and Shorts are centre-cropped without face tracking.",
     tone: "bone",
     accent: "#FF7A3D",
-    // Add the deployed address here when it’s back up; the "Live site" button appears automatically.
+    liveUrl: "https://cutline-9ojy.onrender.com",
+    liveNote: "Free hosting: the first visit can take about 30 seconds to wake the server. Try the demo project in the editor.",
     sourceUrl: "https://github.com/Atulsaini24/Cutline",
     shots: [
       { src: "/projects/cutline-1.webp", alt: "Cutline editor: transcript, preview, AI suggestions and timeline" },
@@ -206,7 +207,7 @@ export const projects: Project[] = [
     role: "Solo: product design, front end, serverless API, AI features and the insights engine",
     tone: "deep",
     accent: "#F2B544",
-    // Add the deployed address here when it’s back up; the "Live site" button appears automatically.
+    liveUrl: "https://www.moneymate.website",
     sourceUrl: "https://github.com/Atulsaini24/MoneyMate",
     shots: [
       { src: "/projects/moneymate-1.webp", alt: "MoneyMate dashboard: safe to spend today, December so far, coming up" },

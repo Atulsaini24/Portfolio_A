@@ -25,7 +25,7 @@ npm start
 1. **Resume:** put your PDF at `public/resume.pdf`. Resume buttons appear automatically once it exists.
 2. **AI key:** add `ANTHROPIC_API_KEY` in Vercel (see `.env.example`). Without it, "Ask my AI" answers from your profile data instead of a live model.
 3. **Facts:** fill in the empty `facts` in `src/data/site.ts` (studying, currently, off screen). Empty ones stay hidden.
-4. **Links:** each project's `liveUrl` and `sourceUrl` live in `src/data/site.ts`. Cutline and MoneyMate have no `liveUrl` yet; add their addresses when they're deployed and the "Live site" buttons appear on their own.
+4. **Links:** each project's `liveUrl` and `sourceUrl` live in `src/data/site.ts`. Leave `liveUrl` out and the "Live site" button hides itself.
 
 Everything on the page, and everything the AI knows, reads from `src/data/site.ts`.
 
