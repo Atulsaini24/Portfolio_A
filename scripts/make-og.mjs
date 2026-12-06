@@ -1,4 +1,4 @@
-// Renders scripts/og.html to public/og.png (1200×630), the image shown in link previews.
+// Renders scripts/og.html to public/og.jpg (1200×630), the image shown in link previews.
 // Run: npx playwright install chromium && node scripts/make-og.mjs
 import { chromium } from "playwright";
 import { readFileSync } from "node:fs";
@@ -16,6 +16,6 @@ const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1200, height: 630 } });
 await page.setContent(html);
 await page.waitForSelector("body[data-ready='1']");
-await page.screenshot({ path: at("../public/og.png") });
+await page.screenshot({ path: at("../public/og.jpg"), type: "jpeg", quality: 86 });
 await browser.close();
-console.log("Wrote public/og.png");
+console.log("Wrote public/og.jpg");

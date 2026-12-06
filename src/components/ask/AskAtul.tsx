@@ -10,7 +10,7 @@ type Turn = { role: "user" | "assistant"; content: string; actions?: AskAction[]
 
 const SUGGESTIONS = [
   "What has Atul built?",
-  "Show me MeshRelay",
+  "Show me ORCA",
   "Is he available to hire?",
   "Give me the 30-second version",
 ];

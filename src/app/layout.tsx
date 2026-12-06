@@ -7,7 +7,7 @@ export const metadata: Metadata = {
     process.env.NEXT_PUBLIC_SITE_URL || "https://atul-saini-portfolio.vercel.app"
   ),
   title: "Atul Saini – Full-stack developer and AI engineer",
-  description: "Atul Saini builds AI products end to end, from the database to the last pixel of motion.",
+  description: "Atul Saini builds systems end to end: a ride dispatcher on real city streets, a local-first whiteboard with hand-written CRDTs, an AI video editor and more.",
   applicationName: "Atul Saini Portfolio",
   authors: [{ name: "Atul Saini", url: "https://github.com/Atulsaini24" }],
   keywords: [
@@ -21,10 +21,6 @@ export const metadata: Metadata = {
     "WebGL",
     "Portfolio"
   ],
-  icons: {
-    icon: "/assets/raven.png",
-    apple: "/assets/raven.png",
-  },
   openGraph: {
     title: "Atul Saini – Full-stack developer and AI engineer",
     description: "AI products built end to end, from the database to the last pixel of motion.",
@@ -33,7 +29,7 @@ export const metadata: Metadata = {
     locale: "en_US",
     images: [
       {
-        url: "/og.png",
+        url: "/og.jpg",
         width: 1200,
         height: 630,
         alt: "Atul Saini, full-stack developer and AI engineer",
@@ -44,7 +40,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "Atul Saini – Full-stack developer and AI engineer",
     description: "AI products built end to end, from the database to the last pixel of motion.",
-    images: ["/og.png"],
+    images: ["/og.jpg"],
     // Add creator: "@yourhandle" here if you use X/Twitter.
   },
   robots: {
