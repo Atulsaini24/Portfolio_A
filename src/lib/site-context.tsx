@@ -17,7 +17,7 @@ type SiteContextValue = {
   navigate: (id: string) => void;
   scrollTo: (id: string, immediate?: boolean) => void;
   /** Smooth-scroll to an exact position, e.g. to settle the project book on a page. */
-  scrollToY: (y: number, duration?: number) => void;
+  scrollToY: (y: number, duration?: number, easing?: (t: number) => number) => void;
   lock: (reason: string) => void;
   unlock: (reason: string) => void;
   toast: (message: string) => void;
@@ -123,9 +123,9 @@ export function SiteProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  const scrollToY = useCallback((y: number, duration = 1) => {
+  const scrollToY = useCallback((y: number, duration = 1, easing?: (t: number) => number) => {
     const lenis = lenisRef.current;
-    if (lenis) lenis.scrollTo(y, { duration, easing: (t: number) => 1 - Math.pow(1 - t, 3) });
+    if (lenis) lenis.scrollTo(y, { duration, easing: easing ?? ((t: number) => 1 - Math.pow(1 - t, 3)) });
     else window.scrollTo({ top: y, behavior: prefersReducedMotion() ? "auto" : "smooth" });
   }, []);
 
