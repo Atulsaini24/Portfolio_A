@@ -77,6 +77,12 @@ export function Contact() {
             <RollText>{site.email}</RollText>
           </button>
         </div>
+        <div className="contact-links">
+          <a href={site.github} target="_blank" rel="noopener"><RollText>GitHub</RollText><span aria-hidden="true">↗</span></a>
+          <a href={site.linkedin} target="_blank" rel="noopener"><RollText>LinkedIn</RollText><span aria-hidden="true">↗</span></a>
+          {hasResume && <a href={site.resume} target="_blank" rel="noopener"><RollText>Resume (PDF)</RollText><span aria-hidden="true">↗</span></a>}
+          <button onClick={() => setQuickView(true)}><RollText>Recruiter view</RollText></button>
+        </div>
         <ShootingSignature className="bigsig" />
       </div>
       <footer>

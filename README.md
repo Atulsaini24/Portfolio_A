@@ -22,7 +22,7 @@ npm start
 
 ## Before you publish
 
-1. **Resume:** put your PDF at `public/resume.pdf`. Resume buttons appear automatically once it exists.
+1. **Resume:** `public/resume.pdf` is generated from `scripts/resume.html` by `node scripts/make-resume.mjs` (needs Playwright; set `PW_CHANNEL=chrome` to use your installed Chrome). Edit the HTML and rerun it to update the PDF. Resume buttons hide themselves if the file is missing.
 2. **AI key:** add `ANTHROPIC_API_KEY` in Vercel (see `.env.example`). Without it, "Ask my AI" answers from your profile data instead of a live model.
 3. **Facts:** fill in the empty `facts` in `src/data/site.ts` (studying, currently, off screen). Empty ones stay hidden.
 4. **Links:** each project's `liveUrl` and `sourceUrl` live in `src/data/site.ts`. Leave `liveUrl` out and the "Live site" button hides itself.
@@ -42,7 +42,7 @@ Everything on the page, and everything the AI knows, reads from `src/data/site.t
 
 ## Projects
 
-Each project in `src/data/site.ts` has a tagline, the problem, what was built, up to four measured stats, the stack, honest limits, links, screenshots and an optional video. Cards in the Work section show the cover screenshot in a browser frame; clicking one opens the full case study (`ProjectDrawer.tsx`), with previous/next navigation.
+Each project in `src/data/site.ts` has a tagline, the problem, what was built, up to four measured stats, the stack, honest limits, links, screenshots and an optional video. On desktop the Work section is a book (`ProjectBook.tsx`): each scroll step turns a page in 3D, with a contents page, a chapter per project (stats on the left, screenshots on the right) and a closing page. Pages settle when you stop scrolling, and the arrows, dots, ← → keys or a click on a page also turn them. Phones and short windows get a plain list of cards instead. Clicking a chapter or card opens the full case study (`ProjectDrawer.tsx`), with previous/next navigation.
 
 Screenshots live in `public/projects/` as WebP: `<slug>-1.webp` (1600px) and `<slug>-1-sm.webp` (800px) beside it. To replace one, export a 1600×1000 screenshot and save both sizes under the same names.
 
@@ -61,7 +61,9 @@ Screenshots live in `public/projects/` as WebP: `<slug>-1.webp` (1600px) and `<s
 | `src/components/VelocityMarquee.tsx` | The two crossing bands under the hero. They speed up and lean with your scroll velocity. |
 | `src/components/raven/*` | The 3D raven: the logo traced to vector (`src/data/raven-shape.ts`) and extruded with Three.js. It follows the cursor, sways with scroll, and flips with a "caw" when clicked. |
 | `src/components/sections/About.tsx` | Statement that lights up word by word on scroll, the 3D raven, and capability cards with a cursor spotlight. |
-| `src/components/sections/Work.tsx` | Horizontal scroll gallery. Each card shows the real product in a browser frame, tilts in 3D and leans with scroll speed. Opens the case study in `ProjectDrawer.tsx`. |
+| `src/components/sections/Work.tsx` | The Work section: the project book on desktop, a list of tilting cards on phones. Opens the case study in `ProjectDrawer.tsx`. |
+| `src/components/sections/ProjectBook.tsx` | The page-flip book, driven by scroll progress through a spring. |
+| `.github/workflows/ci.yml` | CI on every push and PR: typecheck, production-dependency audit, build, and a check that every project screenshot exists. |
 | `src/components/tools/*` | Draggable 3D tools globe. Hover or tap a tool to see what it's used for (edit `toolNotes` in `site.ts`). Automatic 2D fallback without WebGL. |
 | `src/components/sections/FlappyRaven.tsx` | The game: synthesized sound effects and chiptune music (`src/lib/sound.ts`), mute button, rising difficulty, sky changes every 10 points, confetti on a new best. |
 | `src/components/sections/Contact.tsx` | Heading letters react to the cursor, magnetic "Say hello", click-to-copy email, signature written by a shooting star (`hero/ShootingSignature.tsx`). |

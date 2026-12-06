@@ -1,10 +1,11 @@
 import type { Metadata, Viewport } from "next";
 import "@fontsource-variable/bricolage-grotesque/standard.css";
 import "./globals.css";
+import { site } from "@/data/site";
 
 export const metadata: Metadata = {
   metadataBase: new URL(
-    process.env.NEXT_PUBLIC_SITE_URL || "https://atul-saini-portfolio.vercel.app"
+    process.env.NEXT_PUBLIC_SITE_URL || site.url
   ),
   title: "Atul Saini – Full-stack developer and AI engineer",
   description: "Atul Saini builds systems end to end: a ride dispatcher on real city streets, a local-first whiteboard with hand-written CRDTs, an AI video editor and more.",
