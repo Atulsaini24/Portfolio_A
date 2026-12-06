@@ -35,7 +35,7 @@ export function QuickView() {
     const url = `${location.origin}${location.pathname}?view=quick`;
     try { await navigator.clipboard.writeText(url); toast("Link copied"); } catch { toast(url); }
   };
-  const openDemo = (slug: string) => {
+  const openCase = (slug: string) => {
     setQuickView(false);
     window.dispatchEvent(new CustomEvent("open-project", { detail: slug }));
   };
@@ -95,12 +95,15 @@ export function QuickView() {
                     <span>{p.kind}</span>
                   </div>
                   <p>{p.summary}</p>
-                  <p className="qp-result"><b>Result:</b> {p.metric}</p>
+                  <p className="qp-result">
+                    <b>Results:</b> {p.stats.slice(0, 3).map((s) => `${s.value} ${s.label}`).join("; ")}.
+                  </p>
                   <p className="qp-stack">{p.stack.join(", ")}</p>
                   <p className="qp-links">
                     {p.liveUrl && <a href={p.liveUrl} target="_blank" rel="noopener">Live site</a>}
                     {p.sourceUrl && <a href={p.sourceUrl} target="_blank" rel="noopener">Source</a>}
-                    {p.demo && <button onClick={() => openDemo(p.slug)}>Try the demo</button>}
+                    {p.status === "ongoing" && <span className="qp-ongoing">In progress</span>}
+                    <button onClick={() => openCase(p.slug)}>Case study</button>
                   </p>
                 </li>
               ))}

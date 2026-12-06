@@ -18,15 +18,35 @@ const MAX_TURNS = 8; // messages of history sent to the model
 const LIMIT = 12; // requests per IP...
 const WINDOW = 60_000; // ...per minute
 
-// Simple in-memory rate limit. Good enough for a portfolio; per server instance.
+// In-memory rate limit, per server instance. On Vercel each instance has its own memory, so set
+// UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN (free tier is plenty) to share one limit.
 const hits = new Map<string, number[]>();
-function limited(ip: string) {
+function limitedHere(ip: string) {
   const now = Date.now();
   const recent = (hits.get(ip) ?? []).filter((t) => now - t < WINDOW);
   recent.push(now);
   hits.set(ip, recent);
   if (hits.size > 5000) hits.clear();
   return recent.length > LIMIT;
+}
+
+/** A fixed one-minute window in Redis: INCR the counter, and start its expiry on the first hit. */
+async function limited(ip: string) {
+  const url = process.env.UPSTASH_REDIS_REST_URL, token = process.env.UPSTASH_REDIS_REST_TOKEN;
+  if (!url || !token) return limitedHere(ip);
+  const key = `ask:${ip}:${Math.floor(Date.now() / WINDOW)}`;
+  try {
+    const res = await fetch(`${url}/pipeline`, {
+      method: "POST",
+      headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+      body: JSON.stringify([["INCR", key], ["EXPIRE", key, Math.ceil(WINDOW / 1000) * 2]]),
+      signal: AbortSignal.timeout(1500),
+    });
+    const [incr] = (await res.json()) as { result?: number }[];
+    return typeof incr?.result === "number" ? incr.result > LIMIT : limitedHere(ip);
+  } catch {
+    return limitedHere(ip); // Redis unreachable: fall back rather than block everyone.
+  }
 }
 
 type Msg = { role: "user" | "assistant"; content: string };
@@ -37,7 +57,7 @@ export async function POST(req: Request) {
   if (!key) return offline();
 
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
-  if (limited(ip)) return Response.json({ error: "Too many questions at once. Try again in a minute." }, { status: 429 });
+  if (await limited(ip)) return Response.json({ error: "Too many questions at once. Try again in a minute." }, { status: 429 });
 
   let body: { messages?: Msg[]; hasResume?: boolean };
   try {

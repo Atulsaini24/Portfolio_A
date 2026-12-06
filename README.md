@@ -25,14 +25,14 @@ npm start
 1. **Resume:** put your PDF at `public/resume.pdf`. Resume buttons appear automatically once it exists.
 2. **AI key:** add `ANTHROPIC_API_KEY` in Vercel (see `.env.example`). Without it, "Ask my AI" answers from your profile data instead of a live model.
 3. **Facts:** fill in the empty `facts` in `src/data/site.ts` (studying, currently, off screen). Empty ones stay hidden.
-4. **Links:** add each project's `liveUrl` / `sourceUrl` (point `sourceUrl` at the repo, not your profile).
+4. **Links:** each project's `liveUrl` and `sourceUrl` live in `src/data/site.ts`. Cutline and MoneyMate have no `liveUrl` yet; add their addresses when they're deployed and the "Live site" buttons appear on their own.
 
 Everything on the page, and everything the AI knows, reads from `src/data/site.ts`.
 
 ## Ask my AI
 
 - `src/components/ask/AskAtul.tsx` is the panel. Open it with the nav button, ⌘K / Ctrl+K, or `/`.
-- `src/app/api/ask/route.ts` streams answers from Claude, with a per-IP rate limit (12 per minute) and input caps.
+- `src/app/api/ask/route.ts` streams answers from Claude, with a per-IP rate limit (12 per minute) and input caps. Set `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` to share the limit across Vercel instances; without them each instance counts on its own.
 - `src/lib/ask/brain.ts` builds the AI's knowledge from `site.ts`, holds the system prompt, and has the offline answers.
 - The AI steers the page with tokens like `[[go:work]]`, `[[open:meshrelay]]`, `[[quick]]`, `[[resume]]` and `[[email]]`. The panel strips them from the text and runs them.
 
@@ -40,13 +40,15 @@ Everything on the page, and everything the AI knows, reads from `src/data/site.t
 
 `src/components/QuickView.tsx` is a one-screen, no-animation summary. Send recruiters `https://your-site/?view=quick` to skip the intro and land straight on it. It also prints cleanly.
 
-## Project demos
+## Projects
 
-Projects with a `demo` field get a live demo in their drawer (`src/components/demos/`): `mesh` (MeshRelay routing), `ledger` (MoneyMate filtering with a timer) and `heal` (ScrapeFlow self-healing selector). They load only when the drawer opens.
+Each project in `src/data/site.ts` has a tagline, the problem, what was built, up to four measured stats, the stack, honest limits, links, screenshots and an optional video. Cards in the Work section show the cover screenshot in a browser frame; clicking one opens the full case study (`ProjectDrawer.tsx`), with previous/next navigation.
+
+Screenshots live in `public/projects/` as WebP: `<slug>-1.webp` (1600px) and `<slug>-1-sm.webp` (800px) beside it. To replace one, export a 1600×1000 screenshot and save both sizes under the same names.
 
 ## Link preview image
 
-`public/og.png` (1200×630) is rendered from `scripts/og.html`. To regenerate it: `npm i -D playwright && npx playwright install chromium && node scripts/make-og.mjs`.
+`public/og.jpg` (1200×630) is rendered from `scripts/og.html`. To regenerate it: `npm i -D playwright && npx playwright install chromium && node scripts/make-og.mjs`.
 
 ## What's where
 
@@ -59,7 +61,7 @@ Projects with a `demo` field get a live demo in their drawer (`src/components/de
 | `src/components/VelocityMarquee.tsx` | The two crossing bands under the hero. They speed up and lean with your scroll velocity. |
 | `src/components/raven/*` | The 3D raven: the logo traced to vector (`src/data/raven-shape.ts`) and extruded with Three.js. It follows the cursor, sways with scroll, and flips with a "caw" when clicked. |
 | `src/components/sections/About.tsx` | Statement that lights up word by word on scroll, the 3D raven, and capability cards with a cursor spotlight. |
-| `src/components/sections/Work.tsx` | Horizontal scroll gallery. Cards tilt in 3D, lean with scroll speed, and their art animates on hover. Opens `ProjectDrawer.tsx`. |
+| `src/components/sections/Work.tsx` | Horizontal scroll gallery. Each card shows the real product in a browser frame, tilts in 3D and leans with scroll speed. Opens the case study in `ProjectDrawer.tsx`. |
 | `src/components/tools/*` | Draggable 3D tools globe. Hover or tap a tool to see what it's used for (edit `toolNotes` in `site.ts`). Automatic 2D fallback without WebGL. |
 | `src/components/sections/FlappyRaven.tsx` | The game: synthesized sound effects and chiptune music (`src/lib/sound.ts`), mute button, rising difficulty, sky changes every 10 points, confetti on a new best. |
 | `src/components/sections/Contact.tsx` | Heading letters react to the cursor, magnetic "Say hello", click-to-copy email, signature written by a shooting star (`hero/ShootingSignature.tsx`). |
@@ -74,7 +76,8 @@ All game audio is generated in the browser with the Web Audio API, so there are 
 
 - `public/assets/intro-loader.mp4` – your loading animation
 - `public/assets/portrait-particles.png` – background-removed, contrast-adjusted portrait used to place the particles. To use a different photo, cut it out on a transparent background, convert to grayscale, and keep it around 200 px wide.
-- `public/assets/raven.png` – your logo with a transparent background (nav, swipe transition, game, favicon)
+- `public/assets/raven.png` – your logo with a transparent background (nav, swipe transition, game). The favicons are `src/app/icon.png` and `src/app/apple-icon.png`, made from it.
+- `public/projects/` – project screenshots and the ORCA and Tandem video loops
 
 ## Accessibility and performance
 

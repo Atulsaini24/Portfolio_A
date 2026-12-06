@@ -1,7 +1,7 @@
 import { capabilities, facts, projects, site, technologies, toolNotes } from "@/data/site";
 
 /**
- * The AI can steer the page by writing action tokens in its reply, e.g. [[go:work]] or [[open:meshrelay]].
+ * The AI can steer the page by writing action tokens in its reply, e.g. [[go:work]] or [[open:orca]].
  * The client strips them from the visible text and runs them once the answer has finished.
  */
 export const SECTIONS = ["top", "about", "work", "tools", "play", "contact"] as const;
@@ -48,11 +48,11 @@ export function buildProfile(hasResume = true) {
     `Projects:\n${projects
       .map(
         (p) =>
-          `- ${p.name} (slug: ${p.slug}) — ${p.kind}. ${p.summary}\n  Problem: ${p.problem}\n  Architecture: ${p.architecture}\n  Result: ${p.metric}\n  Stack: ${p.stack.join(", ")}\n  His role: ${p.role}${p.demo ? "\n  Has a live in-browser demo inside its project card." : ""}`,
+          `- ${p.name} (slug: ${p.slug}) — ${p.kind}, ${p.year}, ${p.status === "ongoing" ? "in progress" : "shipped"}. "${p.tagline}" ${p.summary}\n  Problem: ${p.problem}\n  What he built:\n${p.built.map((b) => `    - ${b}`).join("\n")}\n  Measured results: ${p.stats.map((s) => `${s.value} ${s.label}`).join("; ")}\n  Stack: ${p.stack.join(", ")}\n  His role: ${p.role}${p.limits ? `\n  Honest limits: ${p.limits}` : ""}\n  Live site: ${p.liveUrl ? `${p.liveUrl}${p.liveNote ? ` (${p.liveNote})` : ""}` : "none right now"}\n  Source: ${p.sourceUrl ?? p.sourceNote ?? "not public"}`,
       )
       .join("\n")}`,
     `Tools:\n${technologies.map((t) => `- ${t}: ${toolNotes[t] ?? ""}`).join("\n")}`,
-    `This portfolio itself: Next.js, React 19, Motion, Lenis and React Three Fiber. Hand-written canvas particle portrait, a 3D raven, a draggable tools globe, a Flappy Raven game with synthesized sound, and this AI assistant.`,
+    `This portfolio itself: Next.js, React 19, Motion, Lenis and React Three Fiber. Hand-written canvas particle portrait, a 3D raven, a draggable tools globe, a Flappy Raven game with synthesized sound, and this AI assistant. Every project card opens a full case study with screenshots and live links.`,
   ]
     .filter(Boolean)
     .join("\n\n");
@@ -74,7 +74,7 @@ You can control the website by adding action tokens at the very END of your repl
 [[resume]] open his resume${hasResume ? "" : " (NOT available right now, don't use it)"}
 [[quick]] open the 30-second recruiter summary
 [[email]] copy his email address
-Use an action whenever it helps, e.g. "show me MeshRelay" → describe it briefly and add [[open:meshrelay]]. When you take an action, mention it naturally ("I've opened it for you").
+Use an action whenever it helps, e.g. "show me ORCA" → describe it briefly and add [[open:orca]]. When you take an action, mention it naturally ("I've opened it for you").
 
 PROFILE
 ${buildProfile(hasResume)}`;
@@ -94,8 +94,8 @@ export function localAnswer(question: string, hasResume: boolean): string {
     (p) => q.includes(p.name.toLowerCase()) || q.includes(p.slug.replace("-", " ")) || q.includes(p.slug),
   );
   if (project) {
-    const demo = project.demo ? " There’s a live demo inside the card you can play with." : "";
-    return `${project.name} is ${aOrAn(project.kind)} ${project.kind.toLowerCase()}. ${project.summary} Built with ${list(project.stack)}. ${project.metric}${demo} I’ve opened it for you. [[open:${project.slug}]]`;
+    const live = project.liveUrl ? ` You can try it live at ${project.liveUrl}.` : project.status === "ongoing" ? " It’s still in progress." : "";
+    return `${project.name} is ${aOrAn(project.kind)} ${project.kind.toLowerCase()}. ${project.summary} Headline result: ${project.stats[0].value} ${project.stats[0].label}.${live} I’ve opened the case study for you. [[open:${project.slug}]]`;
   }
 
   const tool = technologies.find((t) => q.includes(` ${t.toLowerCase()} `) || q.includes(` ${t.toLowerCase()}?`));
@@ -119,13 +119,13 @@ export function localAnswer(question: string, hasResume: boolean): string {
     return `Email is best: ${site.email}. I’ve copied it for you. He’s also on GitHub and LinkedIn, linked at the bottom of the page. [[email]] [[go:contact]]`;
 
   if (has(q, "project", "built", "build", "work", "portfolio", "made", "show me"))
-    return `He’s built four products: ${projects.map((p) => `${p.name} (${p.kind.toLowerCase()})`).join(", ")}. Ask about any of them and I’ll open it, or scroll through them now. [[go:work]]`;
+    return `He’s built ${projects.length} products: ${projects.map((p) => `${p.name} (${p.kind.toLowerCase()})`).join(", ")}. Ask about any of them and I’ll open it, or scroll through them now. [[go:work]]`;
 
   if (has(q, "stack", "tech", "tools", "language", "skills", "framework"))
-    return `His core stack is TypeScript, React and Next.js on the front, Node.js and PostgreSQL behind it, Python for AI and data, and Three.js plus Motion for the interactive parts. Spin the globe to see the rest. [[go:tools]]`;
+    return `His core stack is TypeScript and React on the front, Node.js, PostgreSQL and Redis behind it, Python with Numba and scikit-learn for simulation and ML, Go for systems work, and WebGL, Three.js and Motion for the interactive parts. Spin the globe to see the rest. [[go:tools]]`;
 
   if (has(q, " ai ", "llm", "machine learning", " ml ", "gpt", "claude", "openai"))
-    return `AI is a big part of his work. Meet AI transcribes meetings with Whisper, indexes them with pgvector and uses LLM tool-calling for follow-ups. And you’re talking to an AI assistant he built into this site. [[open:meet-ai]]`;
+    return `AI runs through his work, always with code checking the model. Cutline’s AI proposes timeline edits that are validated before they apply, MoneyMate’s assistant computes every number with tools run on your own ledger, and Warren gives coding agents their own microVMs and grades them with hidden tests. [[open:cutline]]`;
 
   if (has(q, "game", "play", "flappy", "fun", "bored"))
     return `There’s a Flappy Raven game further down, with sound he synthesized in the browser. Fair warning: it gets fast. [[go:play]]`;
@@ -140,7 +140,7 @@ export function localAnswer(question: string, hasResume: boolean): string {
     return `${site.intro} ${site.statement.replace(/^I’m Atul\. /, "In short: ")} [[go:about]]`;
 
   if (has(q, " hi ", "hello", " hey ", "yo ", "namaste", "sup "))
-    return `Hi! I can tell you about Atul’s projects, his stack, or how to hire him. Try “Show me MeshRelay”.`;
+    return `Hi! I can tell you about Atul’s projects, his stack, or how to hire him. Try “Show me ORCA”.`;
 
   return `I’m not sure about that one, and I’d rather not guess. Ask about his projects, stack or availability, or email him directly at ${site.email}.`;
 }
