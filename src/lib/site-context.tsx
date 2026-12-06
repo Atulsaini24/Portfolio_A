@@ -16,6 +16,8 @@ type SiteContextValue = {
   /** Scroll to a section id ("top" for the page top) behind a full-screen swipe. */
   navigate: (id: string) => void;
   scrollTo: (id: string, immediate?: boolean) => void;
+  /** Smooth-scroll to an exact position, e.g. to settle the project book on a page. */
+  scrollToY: (y: number, duration?: number) => void;
   lock: (reason: string) => void;
   unlock: (reason: string) => void;
   toast: (message: string) => void;
@@ -121,6 +123,12 @@ export function SiteProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
+  const scrollToY = useCallback((y: number, duration = 1) => {
+    const lenis = lenisRef.current;
+    if (lenis) lenis.scrollTo(y, { duration, easing: (t: number) => 1 - Math.pow(1 - t, 3) });
+    else window.scrollTo({ top: y, behavior: prefersReducedMotion() ? "auto" : "smooth" });
+  }, []);
+
   const navigate = useCallback(async (id: string) => {
     const el = swipeRef.current;
     if (!el || prefersReducedMotion() || swiping.current) {
@@ -156,10 +164,10 @@ export function SiteProvider({ children }: { children: React.ReactNode }) {
 
   const value = useMemo(
     () => ({
-      introRun, introActive, finishIntro, replayIntro, navigate, scrollTo, lock, unlock, toast,
+      introRun, introActive, finishIntro, replayIntro, navigate, scrollTo, scrollToY, lock, unlock, toast,
       quickView, setQuickView, askOpen, setAskOpen, hasResume,
     }),
-    [introRun, introActive, finishIntro, replayIntro, navigate, scrollTo, lock, unlock, toast, quickView, setQuickView, askOpen, hasResume],
+    [introRun, introActive, finishIntro, replayIntro, navigate, scrollTo, scrollToY, lock, unlock, toast, quickView, setQuickView, askOpen, hasResume],
   );
 
   return (

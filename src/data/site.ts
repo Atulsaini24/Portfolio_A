@@ -8,7 +8,7 @@ export const site = {
   availability: "Available for internships and full-time roles",
   // Built from the actual work below, so it says something only you can say.
   statement:
-    "I’m Atul. I’ve built a ride dispatcher that cuts waits on Manhattan’s real streets, a whiteboard whose sync engine I wrote from scratch, a video editor you talk to, and a finance app that knows what you can safely spend. Now I’m giving every AI coding agent its own computer. Different problems, same habit: I measure it, I write down where it falls short, and I don’t stop at “it works”.",
+    "I’m Atul. I build things end to end, then measure them: a ride dispatcher on Manhattan’s real streets, a whiteboard with a sync engine I wrote from scratch, a video editor you talk to, and a finance app that knows what you can safely spend. I don’t stop at “it works”.",
   // Shown in the nav, the recruiter view and by the AI. Put your PDF at public/resume.pdf.
   // The resume buttons hide themselves automatically until that file exists.
   resume: "/resume.pdf",
@@ -16,6 +16,8 @@ export const site = {
   github: "https://github.com/Atulsaini24",
   linkedin: "https://www.linkedin.com/in/atul-saini-910838326/",
   timeZone: "Asia/Kolkata",
+  /** The live address of this site, used for link previews and on the resume. */
+  url: "https://portfolio-a-alpha-two.vercel.app",
 };
 
 /**
@@ -23,7 +25,8 @@ export const site = {
  * but only once you fill it in. Empty strings are hidden, so nothing half-finished goes live.
  */
 export const facts: { label: string; value: string }[] = [
-  { label: "Studying", value: "" }, // e.g. "B.Tech CSE at XYZ University, graduating 2027"
+  { label: "Studying", value: "B.Tech, Computer Science and Engineering, CT University, Ludhiana" },
+  { label: "Experience", value: "Full-stack developer intern, June–August 2026 (built MoneyMate)" },
   { label: "Based in", value: "India (IST)" },
   { label: "Currently", value: "Building Warren: AI coding agents in Firecracker microVMs" },
   { label: "Off screen", value: "" }, // e.g. "Football, chess, and too much chai"

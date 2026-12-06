@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Typecheck, audit and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      # Fails on high or critical advisories in production dependencies.
+      - run: npm audit --omit=dev --audit-level=high
+      - run: npm run build
+      # Every project screenshot the site references must exist, so no card ships with a broken image.
+      - name: Check project media
+        run: |
+          missing=0
+          for f in $(grep -oE '/projects/[a-z0-9-]+\.(webp|mp4)' src/data/site.ts | sort -u); do
+            for g in "public$f" "public${f%.webp}-sm.webp"; do
+              case "$g" in *.mp4-sm.webp) continue;; esac
+              [ -f "$g" ] || { echo "Missing $g"; missing=1; }
+            done
+          done
+          exit $missing

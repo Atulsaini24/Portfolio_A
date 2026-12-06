@@ -11,7 +11,7 @@ import { HeroName } from "./HeroName";
 import { HeroScene } from "./HeroScene";
 
 export function Hero() {
-  const { introRun, navigate, setQuickView } = useSite();
+  const { introRun, navigate, setQuickView, hasResume } = useSite();
   const ref = useRef<HTMLElement>(null);
   const started = introRun > 0;
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end start"] });
@@ -38,9 +38,19 @@ export function Hero() {
             <i />
             <RollText>{site.availability}</RollText>
           </motion.a>
-          <motion.button className="quick-btn" onClick={() => setQuickView(true)} {...rise(1.25)}>
-            <RollText>Hiring? See the 30-second version</RollText>
-          </motion.button>
+          <motion.div className="hero-ctas" {...rise(1.25)}>
+            <a href="#work" className="hero-cta primary" onClick={(e) => { e.preventDefault(); navigate("work"); }}>
+              <RollText>See my work</RollText><span aria-hidden="true">↓</span>
+            </a>
+            <button className="hero-cta" onClick={() => setQuickView(true)}>
+              <RollText>Hiring? 30-second version</RollText>
+            </button>
+            {hasResume && (
+              <a href={site.resume} className="hero-cta link" target="_blank" rel="noopener">
+                <RollText>Resume</RollText><span aria-hidden="true">↗</span>
+              </a>
+            )}
+          </motion.div>
         </div>
       </motion.div>
       <motion.div className="scroll-cue" style={{ opacity: cueOpacity }}>

@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Atul Saini – Resume</title>
+<!-- Edit this file, then run: node scripts/make-resume.mjs (writes public/resume.pdf). One A4 page. -->
+<style>
+  @font-face { font-family: "Bricolage"; src: url("__FONT__") format("woff2"); font-weight: 200 800; font-stretch: 75% 100%; }
+  @page { size: A4; margin: 0; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root { --ink: #0F1C12; --muted: #4A5A4D; --line: #D5DBCB; --accent: #1E3422; --lime: #C9F28C; }
+  html, body { width: 210mm; height: 297mm; }
+  body { font-family: "Bricolage", system-ui, sans-serif; color: var(--ink); font-size: 9.1pt; line-height: 1.38; padding: 12mm 13mm 10mm; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  a { color: inherit; text-decoration: none; }
+  header { display: flex; justify-content: space-between; align-items: flex-end; gap: 8mm; padding-bottom: 4.2mm; border-bottom: 2.2px solid var(--accent); }
+  h1 { font-size: 27pt; font-weight: 800; font-stretch: 78%; letter-spacing: -.03em; line-height: .9; }
+  .role { font-size: 10.5pt; font-weight: 600; margin-top: 2mm; color: var(--accent); }
+  .contact { text-align: right; font-size: 8.6pt; line-height: 1.55; color: var(--muted); }
+  .contact b { color: var(--ink); font-weight: 650; }
+  .summary { margin-top: 3.6mm; font-size: 9.4pt; color: #22322A; }
+  h2 { font-size: 8.4pt; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); margin: 4.6mm 0 2mm; display: flex; align-items: center; gap: 3mm; }
+  h2::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+  .item { margin-bottom: 2.6mm; break-inside: avoid; }
+  .row { display: flex; justify-content: space-between; align-items: baseline; gap: 4mm; }
+  .row h3 { font-size: 10pt; font-weight: 750; letter-spacing: -.01em; }
+  .row h3 span { font-weight: 500; color: var(--muted); }
+  .when { font-size: 8.4pt; color: var(--muted); white-space: nowrap; }
+  .links { font-size: 8.2pt; color: var(--muted); margin-top: .4mm; }
+  ul { margin: 1mm 0 0 4mm; }
+  li { margin-bottom: .55mm; padding-left: .6mm; }
+  li::marker { color: var(--accent); }
+  b.n { font-weight: 750; }
+  .stack { font-size: 8.2pt; color: var(--muted); margin-top: .6mm; }
+  .skills { display: grid; grid-template-columns: 27mm 1fr; gap: 1mm 3mm; }
+  .skills dt { font-weight: 700; }
+  .tag { display: inline-block; font-size: 7.4pt; font-weight: 750; letter-spacing: .04em; text-transform: uppercase; background: var(--lime); padding: .2mm 1.6mm; border-radius: 9px; margin-left: 1.5mm; vertical-align: 1px; }
+</style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Atul Saini</h1>
+      <p class="role">Full-stack developer and AI engineer</p>
+    </div>
+    <div class="contact">
+      <b><a href="mailto:atulsaini2496@gmail.com">atulsaini2496@gmail.com</a></b><br />
+      <a href="https://portfolio-a-alpha-two.vercel.app">portfolio-a-alpha-two.vercel.app</a><br />
+      <a href="https://github.com/Atulsaini24">github.com/Atulsaini24</a> · <a href="https://www.linkedin.com/in/atul-saini-910838326/">linkedin.com/in/atul-saini-910838326</a><br />
+      India (IST)
+    </div>
+  </header>
+
+  <p class="summary">
+    I build systems end to end and measure them: a ride-dispatch engine raced against industry baselines on real city data,
+    a collaborative whiteboard with a hand-written CRDT sync engine, an AI video editor, and a privacy-first finance app.
+    Available for internships and full-time roles.
+  </p>
+
+  <h2>Education</h2>
+  <div class="item">
+    <div class="row"><h3>B.Tech, Computer Science and Engineering <span>· CT University, Ludhiana</span></h3><span class="when">In progress</span></div>
+  </div>
+
+  <h2>Experience</h2>
+  <div class="item">
+    <div class="row"><h3>Full Stack Developer Intern <span>· Fine Bearing and Oil Seal Store</span></h3><span class="when">Jun 2026 – Aug 2026</span></div>
+    <ul>
+      <li>Designed and built <b class="n">MoneyMate</b>, a privacy-first personal finance PWA: budgets, goals, IOUs, net worth and an Indian tax planner, live at <a href="https://www.moneymate.website">moneymate.website</a>.</li>
+      <li>Built “Ask MoneyMate”, a Claude tool-calling assistant whose tools run in the user’s browser, so every figure is computed and the server never reads the ledger; it also works with optional end-to-end encryption.</li>
+      <li>Wrote on-device importers for Indian bank SMS, PDF statements and CAMS mutual-fund statements, plus receipt scanning and voice entry in English, Hindi and Punjabi.</li>
+      <li>Serverless API on Vercel over MongoDB Atlas, with Firebase sign-in verified against Google’s public keys; 95 automated tests run as part of every build.</li>
+    </ul>
+    <p class="stack">React 19, TypeScript, Vite, Tailwind CSS 4, Vercel Functions, MongoDB Atlas, Firebase Auth, Claude API, Web Crypto, Web Push</p>
+  </div>
+
+  <h2>Projects</h2>
+  <div class="item">
+    <div class="row"><h3>ORCA <span>· Real-time ride dispatch</span></h3><span class="when">orca-tau-ten.vercel.app</span></div>
+    <ul>
+      <li>Dispatches 1,200 cars on the real street networks of Manhattan and Chicago with real taxi and Uber/Lyft demand; scores every rider–car pair on road ETA (gradient-boosted model), learned driver acceptance and forecast supply, then solves an exact min-cost assignment every 3 seconds.</li>
+      <li>Cut mean wait <b class="n">13%</b> against industry batched matching (10 paired seeds, p = 0.002) and <b class="n">35%</b> against nearest-car over a full day; Numba kernels run 10,000 cars at <b class="n">89×</b> real time; hand-written WebGL2 renderer for 100,000 buildings.</li>
+    </ul>
+    <p class="stack">Python, Numba, NumPy, scikit-learn, Starlette, WebGL2, TypeScript, Redis, PostgreSQL, Prometheus, Docker · github.com/Atulsaini24/orca</p>
+  </div>
+  <div class="item">
+    <div class="row"><h3>Tandem <span>· Local-first collaborative whiteboard</span></h3><span class="when">tandem-sg.onrender.com</span></div>
+    <ul>
+      <li>Wrote the CRDTs from scratch (Hybrid Logical Clock, LWW map, Kleppmann move tree, Fugue text) and checked convergence against reference implementations with 10,000 fuzzed histories each.</li>
+      <li>Offline-first sync with an IndexedDB journal and outbox; a horizontally scaled server with a group-commit Postgres log and Redis fan-out took p50 edit delivery at 1,000 edits/s from 1,436 ms to <b class="n">43 ms</b>, with 0 diverged documents.</li>
+    </ul>
+    <p class="stack">TypeScript, React 19, PixiJS 8, Web Workers, IndexedDB, Node.js, PostgreSQL, Redis, WebRTC, Ollama · github.com/Atulsaini24/tandem</p>
+  </div>
+  <div class="item">
+    <div class="row"><h3>Cutline <span>· AI-native video editor</span></h3><span class="when">cutline-9ojy.onrender.com</span></div>
+    <ul>
+      <li>Plain-English edits land on a real timeline: the model returns a JSON plan over a numbered transcript, and the server validates every operation before it applies, with one-click undo per instruction.</li>
+      <li>Database-backed job queue with heartbeats and crash recovery; renders split into 15 s segments resume after a worker is killed (<b class="n">0.3 s</b> failover); runs free on Gemini/Groq tiers or fully offline.</li>
+    </ul>
+    <p class="stack">TypeScript, React, Node.js, Express, FFmpeg, SQLite/Postgres, WebSockets, Whisper · github.com/Atulsaini24/Cutline</p>
+  </div>
+  <div class="item">
+    <div class="row"><h3>Warren <span>· Infrastructure for AI coding agents</span><span class="tag">In progress</span></h3></div>
+    <ul>
+      <li>Runs each coding agent in its own Firecracker microVM with checkpoints after every step and hidden-test verification: <b class="n">241 ms</b> cold boot, <b class="n">192 ms</b> to fork a running VM into five, 36 of 36 escape attacks held.</li>
+    </ul>
+    <p class="stack">Go, TypeScript, Fastify, PostgreSQL, Firecracker, KVM, React, Three.js</p>
+  </div>
+
+  <h2>Skills</h2>
+  <dl class="skills">
+    <dt>Languages</dt><dd>TypeScript, JavaScript, Python, Go, SQL</dd>
+    <dt>Frontend</dt><dd>React, Next.js, Vite, Tailwind CSS, Three.js, WebGL2, PixiJS, Motion</dd>
+    <dt>Backend &amp; data</dt><dd>Node.js, Express, Fastify, PostgreSQL, Redis, MongoDB, SQLite, IndexedDB, WebSockets, WebRTC</dd>
+    <dt>ML &amp; AI</dt><dd>NumPy, pandas, Numba, scikit-learn; Claude, Gemini, Groq and Ollama; tool calling, structured output, Whisper</dd>
+    <dt>Infrastructure</dt><dd>Docker, Firecracker, FFmpeg, Prometheus, GitHub Actions, Vercel, Render</dd>
+  </dl>
+</body>
+</html>

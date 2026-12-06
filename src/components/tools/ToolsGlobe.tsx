@@ -64,7 +64,7 @@ export function ToolsGlobe() {
                 exit={{ opacity: 0, y: -10, filter: "blur(6px)" }}
                 transition={{ duration: 0.35 }}
               >
-                {hot ? <><b>{hot}</b>{toolNotes[hot] ?? ""}</> : <span className="muted">Nothing selected yet.</span>}
+                {hot ? <><b>{hot}</b>{toolNotes[hot] ?? ""}</> : <span className="muted">Hover or tap a tool to see how I use it.</span>}
               </motion.p>
             </AnimatePresence>
           </div>
