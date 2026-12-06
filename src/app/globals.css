@@ -119,8 +119,7 @@ a:hover .roll .ch,button:hover .roll .ch{transform:translateY(-50%)}
 .role{max-width:34ch;min-height:2.7em;font-size:clamp(1.1rem,1.7vw,1.4rem);line-height:1.35;color:var(--bone)}
 .avail{display:inline-flex;align-items:center;gap:.7em;padding:.6em 1.05em;border-radius:99px;border:1px solid var(--line);font-size:.95rem;color:var(--bone);background:rgba(19,34,23,.55);backdrop-filter:blur(8px);transition:border-color .3s,background .3s}
 .avail:hover{border-color:var(--lime);background:rgba(201,242,140,.1)}
-.avail i{width:9px;height:9px;border-radius:50%;background:var(--lime);box-shadow:0 0 0 0 rgba(201,242,140,.6);animation:pulse 2.2s infinite}
-@keyframes pulse{70%{box-shadow:0 0 0 10px rgba(201,242,140,0)}100%{box-shadow:0 0 0 0 rgba(201,242,140,0)}}
+.avail i{width:9px;height:9px;border-radius:50%;background:var(--lime)}
 .scroll-cue{position:absolute;left:50%;bottom:clamp(18px,3vw,32px);transform:translateX(-50%);z-index:3}
 .scroll-cue button{display:flex;flex-direction:column;align-items:center;gap:8px;font-size:.8rem;color:var(--muted)}
 .mouse{width:22px;height:34px;border:1.5px solid var(--muted);border-radius:12px;display:flex;justify-content:center;padding-top:6px}
@@ -168,11 +167,15 @@ a:hover .roll .ch,button:hover .roll .ch{transform:translateY(-50%)}
 .card-top .kind{opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .card-top .status{margin-left:auto;flex:none}
 .status{display:inline-flex;align-items:center;gap:.5em;font-size:.74rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;padding:.42em .8em;border-radius:99px;background:var(--ink);color:var(--bone);line-height:1}
-.status i{width:7px;height:7px;border-radius:50%;background:#7CE08A;animation:live 2s infinite}
+.status i{width:7px;height:7px;border-radius:50%;background:#7CE08A}
 .status-ongoing i{background:#F2B544}
 .card[data-tone=deep] .status{background:var(--lime);color:var(--ink)}
 .card[data-tone=deep] .status-live i{background:#1E7A33}
-@keyframes live{0%{box-shadow:0 0 0 0 rgba(124,224,138,.7)}70%{box-shadow:0 0 0 7px rgba(124,224,138,0)}100%{box-shadow:0 0 0 0 rgba(124,224,138,0)}}
+/* Status dots pulse with a ring that only scales and fades, so the GPU does it without repainting the page. */
+.status i,.avail i,.ask-btn-dot{position:relative}
+.status i::after,.avail i::after,.ask-btn-dot::after{content:"";position:absolute;inset:0;border-radius:50%;background:inherit;animation:ring 2.2s cubic-bezier(.2,.6,.4,1) infinite;will-change:transform,opacity}
+@keyframes ring{0%{transform:scale(1);opacity:.7}70%,100%{transform:scale(2.7);opacity:0}}
+@keyframes blink{50%{opacity:.4}}
 .card-text{grid-column:1;grid-row:2;align-self:end;display:flex;flex-direction:column;min-width:0}
 .card h3{font-size:clamp(3rem,7vw,7rem);font-weight:800;font-stretch:75%;letter-spacing:-.045em;line-height:.85}
 .card .tag{font-size:clamp(1.1rem,1.5vw,1.4rem);font-weight:650;letter-spacing:-.01em;line-height:1.2;margin-top:14px;max-width:22ch}
@@ -204,20 +207,24 @@ a:hover .roll .ch,button:hover .roll .ch{transform:translateY(-50%)}
 .book-cover{position:absolute;inset:-14px -16px;border-radius:20px;background:linear-gradient(180deg,#0F1D12,#0B160E);box-shadow:inset 0 0 0 1px rgba(201,242,140,.08),0 60px 120px -40px rgba(0,0,0,.65),0 20px 40px -20px rgba(0,0,0,.5)}
 .book-floor{position:absolute;left:4%;right:4%;bottom:-46px;height:40px;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.45),transparent);filter:blur(4px)}
 .edge{position:absolute;top:3px;bottom:3px;z-index:0;background:repeating-linear-gradient(90deg,#E7E2D3 0 1px,#CBC5B2 1px 2px);box-shadow:0 0 0 .5px rgba(0,0,0,.15)}
-.edge-left{right:100%;border-radius:6px 0 0 6px}
-.edge-right{left:100%;border-radius:0 6px 6px 0}
+.edge-left{right:100%;width:12px;transform-origin:right center;border-radius:6px 0 0 6px}
+.edge-right{left:100%;width:12px;transform-origin:left center;border-radius:0 6px 6px 0}
 .base,.leaf{position:absolute;top:0;bottom:0;width:50%}
 .base{container-type:size;z-index:0}
 .base-left{left:0}.base-right{right:0}
-.leaf{left:50%;transform-origin:left center;transform-style:preserve-3d;will-change:transform}
+.leaf{left:50%}
+.leaf-flat{position:absolute;inset:0}
+.leaf-flat{transform-origin:left center;transform-style:preserve-3d;will-change:transform}
+/* the WebGL page that stands in for a leaf while it turns (book-curl.ts) */
+.book-curl{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:50;pointer-events:none;visibility:hidden}
 .face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;container-type:size;overflow:hidden;border-radius:0 10px 10px 0}
 .face-back{transform:rotateY(180deg);border-radius:10px 0 0 10px}
-.shade{position:absolute;inset:0;pointer-events:none;opacity:0;z-index:5}
+.shade{position:absolute;inset:0;pointer-events:none;opacity:0;z-index:5;will-change:opacity}
 .face-front .shade{background:linear-gradient(90deg,rgba(8,16,10,.75),rgba(8,16,10,.35))}
 .face-back .shade{background:linear-gradient(270deg,rgba(8,16,10,.75),rgba(8,16,10,.35))}
 .spine{position:absolute;left:50%;top:0;bottom:0;width:56px;transform:translateX(-50%);z-index:60;pointer-events:none;
   background:linear-gradient(90deg,transparent,rgba(10,18,12,.10) 35%,rgba(10,18,12,.30) 50%,rgba(10,18,12,.10) 65%,transparent)}
-.cast{position:absolute;top:0;bottom:0;width:50%;z-index:49;pointer-events:none;opacity:0}
+.cast{position:absolute;top:0;bottom:0;width:50%;z-index:49;pointer-events:none;opacity:0;will-change:opacity,transform}
 .cast-right{left:50%;transform-origin:left center;background:linear-gradient(90deg,rgba(8,16,10,.55),rgba(8,16,10,.15) 60%,transparent)}
 .cast-left{right:50%;transform-origin:right center;background:linear-gradient(270deg,rgba(8,16,10,.55),rgba(8,16,10,.15) 60%,transparent)}
 
@@ -280,7 +287,7 @@ a:hover .roll .ch,button:hover .roll .ch{transform:translateY(-50%)}
 .pg-stats dt{font-size:5.4cqw;font-weight:800;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums}
 .pg-stats dd{font-size:max(9.5px,1.55cqw);line-height:1.3;opacity:.72;margin-top:.8cqh}
 .pg .chips{margin-top:3cqh;gap:.8cqw}
-.pg .chips span{font-size:max(9.5px,1.5cqw);padding:.3em .8em}
+.pg .chips span{font-size:max(9.5px,1.5cqw);padding:.3em .8em;white-space:nowrap}
 .pg-actions{display:flex;align-items:center;gap:3cqw;margin-top:3.6cqh;flex-wrap:wrap}
 .pg-text[data-tone=deep] .pg-open{background:var(--lime);color:var(--ink)}
 .pg-text[data-tone=deep] .status{background:var(--lime);color:var(--ink)}
@@ -370,7 +377,7 @@ a:hover .roll .ch,button:hover .roll .ch{transform:translateY(-50%)}
 .drawer .links{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px}
 .btn-live,.btn-src{display:inline-flex;align-items:center;gap:.55em;padding:.85em 1.4em;border-radius:99px;font-weight:700;transition:transform .4s var(--ease),background .25s,border-color .25s}
 .btn-live{background:var(--ink);color:var(--bone)}
-.btn-live::before{content:"";width:8px;height:8px;border-radius:50%;background:#7CE08A;animation:live 2s infinite}
+.btn-live::before{content:"";width:8px;height:8px;border-radius:50%;background:#7CE08A;animation:blink 2s ease-in-out infinite}
 .btn-live:hover{background:var(--forest);transform:translateY(-2px)}
 .btn-src{border:1.5px solid rgba(15,28,18,.25)}
 .btn-src:hover{border-color:var(--ink);transform:translateY(-2px)}
@@ -483,9 +490,8 @@ kbd{font:inherit;font-size:.72rem;font-weight:700;letter-spacing:.02em;padding:.
 .ask-btn{display:inline-flex;align-items:center;gap:.6em;padding:.72em 1.05em;border-radius:99px;font-size:.95rem;font-weight:650;color:var(--bone);
   background:rgba(15,28,18,.86);border:1px solid rgba(176,161,249,.6);box-shadow:0 8px 24px -10px rgba(0,0,0,.5);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);transition:background .3s,color .3s,border-color .3s}
 .ask-btn:hover{background:var(--lilac);color:var(--ink);border-color:var(--lilac)}
-.ask-btn-dot{width:8px;height:8px;border-radius:50%;background:var(--lilac);box-shadow:0 0 0 0 rgba(176,161,249,.7);animation:askPulse 2.4s infinite}
+.ask-btn-dot{width:8px;height:8px;border-radius:50%;background:var(--lilac)}
 .ask-btn:hover .ask-btn-dot{background:var(--ink)}
-@keyframes askPulse{0%{box-shadow:0 0 0 0 rgba(176,161,249,.7)}70%{box-shadow:0 0 0 10px rgba(176,161,249,0)}100%{box-shadow:0 0 0 0 rgba(176,161,249,0)}}
 .resume-btn{display:inline-flex;align-items:center;gap:.5em;padding:.72em 1.05em;border-radius:99px;font-size:.95rem;font-weight:600;color:var(--bone);border:1px solid var(--line);background:rgba(19,34,23,.62);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);transition:border-color .3s}
 .resume-btn:hover{border-color:var(--bone)}
 @media (max-width:1240px){.resume-btn{display:none}}
